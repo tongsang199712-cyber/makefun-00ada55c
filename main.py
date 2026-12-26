@@ -1,11 +1,12 @@
 """Solana 1H paper bot B: concentrated momentum (bars-replay/v1).
 
-Faster than a trend follower: ranks symbols by 3h/8h momentum confirmed by
-a short EMA stack (6h over 24h) and proximity to the 12h high, then holds
-only the top 2 names at larger weight. Tighter risk: 5% stop, 16%
-take-profit, quicker trend-break exit, shorter re-entry cooldown so the
-72-bar final window still sees enough trades. Deterministic, paper money
-only, standard library plus the vendored makefun_bars shim.
+Faster than a trend follower: symbols are ranked by 3h/8h momentum
+confirmed by a short EMA stack (6h over 24h) and proximity to the
+12h high, then only the top 2 names are held at larger weight.
+Risk is tighter: 5% stop, 16% take-profit, quicker trend-break
+exit, and a shorter re-entry cooldown so the 72-bar final window
+still sees enough trades. Deterministic, paper money only,
+standard library plus the vendored makefun_bars shim.
 """
 import os
 import sys
@@ -78,7 +79,7 @@ def on_batch(state, batch):
         value = state.value(symbol, holding.qty)
         pnl = (value / holding.cost - 1.0) if holding.cost > 0 else 0.0
         score = scores.get(symbol)
-        cooled = state.seq - last_trade_seq.get(symbol, -99) >= 1
+        cooled = state.seq - last_trade_seq.get(symbol, -99) >= 1  # 1-bar exit cooldown
         if pnl <= STOP_LOSS or pnl >= TAKE_PROFIT or (cooled and score is not None and score < SELL_SCORE):
             orders.append({"side": "sell", "symbol": symbol, "qty": holding.qty,
                            "max_slippage_bps": SLIPPAGE_BPS})
